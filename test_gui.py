@@ -4,7 +4,7 @@ from modules.quan_ly_ban_phong import Table, Room, RoomType, TableStatus
 
 # Tạo cửa sổ chính
 root = tk.Tk()
-root.title("Test Table Widget - Nhom 11")
+root.title("Test Table Widget - Nhom 12")
 root.geometry("600x400")
 
 # Tạo widget

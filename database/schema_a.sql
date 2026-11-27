@@ -1,6 +1,6 @@
 -- ============================================================
 -- DATABASE SCHEMA - NHIỆM VỤ A (BACKEND CORE & QUẢN LÝ BÀN/PHÒNG)
--- Hệ thống Quản lý Nhà hàng - Nhóm 11 - Lớp Python 04
+-- Hệ thống Quản lý Nhà hàng - Nhóm 12 - Lớp Python 04
 -- ============================================================
 
 PRAGMA foreign_keys = ON;
