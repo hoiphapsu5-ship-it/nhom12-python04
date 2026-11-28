@@ -1,67 +1,116 @@
-import enum
-from datetime import datetime, timedelta
-from modules.quan_ly_khach_hang import Customer
-# Import Class Table của Người A để dùng
-from modules.quan_ly_ban_phong import Table, TableStatus 
+from datetime import datetime
+from enum import Enum
+from typing import List, Optional
 
-class ReservationStatus(enum.Enum):
+class ReservationStatus(Enum):
     CHO_XAC_NHAN = "Chờ xác nhận"
     DA_XAC_NHAN = "Đã xác nhận"
     DA_COC = "Đã cọc"
     DA_HUY = "Đã hủy"
     HOAN_THANH = "Hoàn thành"
 
+class Table:
+    def __init__(self, table_id: str, name: str, seats: int, is_vip: bool = False, area: str = "Tầng 1"):
+        self.table_id = table_id
+        self.name = name
+        self.seats = seats  # Sức chứa tối đa của bàn
+        self.is_vip = is_vip
+        self.area = area
+
 class Reservation:
-    def __init__(self, reservation_id: str, customer: Customer, table: Table, 
-                 booking_datetime: datetime, duration_hours: int, num_guests: int):
+    def __init__(
+        self,
+        reservation_id: str,
+        customer_id: str,
+        customer_name: str,
+        phone: str,
+        table: Table,
+        start_time: datetime,
+        end_time: datetime,
+        num_guests: int,
+        status: ReservationStatus = ReservationStatus.CHO_XAC_NHAN,
+        notes: str = ""
+    ):
+        # 1. Kiểm tra số khách không vượt quá sức chứa của bàn
+        if num_guests > table.seats:
+            raise ValueError(f"Số lượng khách ({num_guests}) vượt quá sức chứa của bàn {table.name} ({table.seats} chỗ)!")
+
+        if start_time >= end_time:
+            raise ValueError("Thời gian bắt đầu phải nhỏ hơn thời gian kết thúc!")
+
         self.reservation_id = reservation_id
-        self.customer = customer
+        self.customer_id = customer_id
+        self.customer_name = customer_name
+        self.phone = phone
         self.table = table
-        self.booking_datetime = booking_datetime
-        self.duration_hours = duration_hours
+        self.start_time = start_time
+        self.end_time = end_time
         self.num_guests = num_guests
-        self.status = ReservationStatus.CHO_XAC_NHAN
-        self.deposit = 0.0
-        self.notes = ""
+        self.status = status if isinstance(status, ReservationStatus) else ReservationStatus(status)
+        self.deposit_amount = 0.0
+        self.notes = notes
 
-    def get_end_time(self) -> datetime:
-        """Tính thời gian kết thúc đặt bàn"""
-        return self.booking_datetime + timedelta(hours=self.duration_hours)
-
-    def check_time_overlap(self, other_reservation: 'Reservation') -> bool:
+    def calculate_deposit(self, estimated_total: float = 0.0) -> float:
         """
-        Kiểm tra trùng thời gian với một phiếu đặt khác trên cùng một bàn.
-        Logic: (Start1 < End2) và (End1 > Start2)
+        Tính số tiền đặt cọc cần nộp mà KHÔNG tự đổi self.status = DA_COC.
+        Quy định: Phòng/Bàn VIP cọc 50%, Bàn lớn (>=8 chỗ) cọc 30%, Bàn thường cọc 20%.
         """
-        if self.table.table_id != other_reservation.table.table_id:
-            return False # Khác bàn thì không trùng
-        
-        my_start = self.booking_datetime
-        my_end = self.get_end_time()
-        other_start = other_reservation.booking_datetime
-        other_end = other_reservation.get_end_time()
-
-        return (my_start < other_end) and (my_end > other_start)
-
-    def calculate_deposit(self) -> float:
-        """Tính tiền cọc: Phòng VIP cọc 50%, thường cọc 0%"""
-        if self.table.room.room_type.value == "VIP":
-            self.deposit = 500000 # Ví dụ cọc cố định 500k cho VIP
-            self.status = ReservationStatus.DA_COC
-            return self.deposit
-        return 0.0
-
-    def confirm(self):
-        """Xác nhận đặt bàn và đổi trạng thái bàn của Người A"""
-        if self.table.is_available() or self.status == ReservationStatus.DA_COC:
-            self.table.change_status(TableStatus.DA_DAT)
-            self.status = ReservationStatus.DA_XAC_NHAN
-            print(f"✅ Xác nhận đặt {self.table.name} cho {self.customer.name} thành công!")
+        if self.table.is_vip:
+            deposit_rate = 0.50
+        elif self.table.seats >= 8:
+            deposit_rate = 0.30
         else:
-            print("❌ Bàn này không khả dụng!")
+            deposit_rate = 0.20
 
-    def cancel(self):
-        """Hủy đặt bàn"""
-        self.status = ReservationStatus.DA_HUY
-        self.table.change_status(TableStatus.TRONG)
-        print(f"❌ Đã hủy đặt {self.table.name}")
+        amount = estimated_total * deposit_rate
+        self.deposit_amount = amount
+        # Giữ nguyên self.status, không gán DA_COC tại đây
+        return amount
+
+    def confirm_deposit(self):
+        """Cập nhật trạng thái sang Đã cọc khi xác nhận nộp tiền thành công"""
+        self.status = ReservationStatus.DA_COC
+
+def check_time_overlap(res1: Reservation, res2: Reservation) -> bool:
+    """
+    Kiểm tra hai đơn đặt bàn có đè trùng khung giờ trên CÙNG MỘT BÀN hay không.
+    ĐẶC BIỆT: Bỏ qua các đơn có trạng thái DA_HUY hoặc HOAN_THANH.
+    """
+    # Khác bàn -> Không đè giờ
+    if res1.table.table_id != res2.table.table_id:
+        return False
+
+    # Bỏ qua đơn ĐÃ HỦY hoặc HOÀN THÀNH
+    ignored = [ReservationStatus.DA_HUY, ReservationStatus.HOAN_THANH]
+    if res1.status in ignored or res2.status in ignored:
+        return False
+
+    # Thuật toán đè giờ: start1 < end2 AND start2 < end1
+    return (res1.start_time < res2.end_time) and (res2.start_time < res1.end_time)
+
+def tim_kiem_dat_ban(
+    reservations: List[Reservation],
+    keyword: Optional[str] = None,
+    status: Optional[ReservationStatus] = None,
+    date_str: Optional[str] = None
+) -> List[Reservation]:
+    """Tìm kiếm đơn đặt bàn theo từ khóa, trạng thái hoặc ngày (YYYY-MM-DD)"""
+    results = reservations.copy()
+
+    if keyword:
+        kw = keyword.strip().lower()
+        results = [
+            r for r in results
+            if kw in r.reservation_id.lower()
+            or kw in r.phone
+            or kw in r.customer_name.lower()
+            or kw in r.table.name.lower()
+        ]
+
+    if status:
+        results = [r for r in results if r.status == status]
+
+    if date_str:
+        results = [r for r in results if r.start_time.strftime("%Y-%m-%d") == date_str]
+
+    return results
