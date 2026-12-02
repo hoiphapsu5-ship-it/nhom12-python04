@@ -218,3 +218,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Ảnh biểu đồ, báo cáo và database sinh ra khi chạy chương trình
+output/
+database/*.db
