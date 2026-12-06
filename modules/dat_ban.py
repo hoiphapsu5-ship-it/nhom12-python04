@@ -2,6 +2,9 @@ from datetime import datetime
 from enum import Enum
 from typing import List, Optional
 
+# Import class Table chính thức từ phân hệ Quản lý Bàn/Phòng của Người A
+from modules.quan_ly_ban_phong import Table
+
 class ReservationStatus(Enum):
     CHO_XAC_NHAN = "Chờ xác nhận"
     DA_XAC_NHAN = "Đã xác nhận"
@@ -9,13 +12,13 @@ class ReservationStatus(Enum):
     DA_HUY = "Đã hủy"
     HOAN_THANH = "Hoàn thành"
 
-class Table:
-    def __init__(self, table_id: str, name: str, seats: int, is_vip: bool = False, area: str = "Tầng 1"):
-        self.table_id = table_id
-        self.name = name
-        self.seats = seats  # Sức chứa tối đa của bàn
-        self.is_vip = is_vip
-        self.area = area
+# class Table:
+#     def __init__(self, table_id: str, name: str, seats: int, is_vip: bool = False, area: str = "Tầng 1"):
+#         self.table_id = table_id
+#         self.name = name
+#         self.seats = seats  # Sức chứa tối đa của bàn
+#         self.is_vip = is_vip
+#         self.area = area
 
 class Reservation:
     def __init__(
