@@ -1,24 +1,36 @@
+"""
+Module: dat_ban.py
+Phụ trách: Thành viên 2 (Nguyễn Thị Rơi / Người B)
+"""
+
+import json
+import os
 from datetime import datetime
 from enum import Enum
 from typing import List, Optional
 
-# Import class Table chính thức từ phân hệ Quản lý Bàn/Phòng của Người A
-from modules.quan_ly_ban_phong import Table
+# Thử import Table từ Người A, nếu chưa có thì dùng Class dự phòng để không gây lỗi crash
+try:
+    from modules.quan_ly_ban_phong import Table
+except (ImportError, ModuleNotFoundError, AttributeError):
+    class Table:
+        def __init__(self, table_id: str, name: str, seats: int = 4, is_vip: bool = False, area: str = "Tầng 1"):
+            self.table_id = table_id
+            self.name = name
+            self.seats = seats
+            self.is_vip = is_vip
+            self.area = area
+
+PATH_DATBAN = "data/datban.json"
+
 
 class ReservationStatus(Enum):
     CHO_XAC_NHAN = "Chờ xác nhận"
     DA_XAC_NHAN = "Đã xác nhận"
-    DA_COC = "Đã cọc"
+    DA_COC = "Đã đặt cọc"
     DA_HUY = "Đã hủy"
     HOAN_THANH = "Hoàn thành"
 
-# class Table:
-#     def __init__(self, table_id: str, name: str, seats: int, is_vip: bool = False, area: str = "Tầng 1"):
-#         self.table_id = table_id
-#         self.name = name
-#         self.seats = seats  # Sức chứa tối đa của bàn
-#         self.is_vip = is_vip
-#         self.area = area
 
 class Reservation:
     def __init__(
@@ -34,10 +46,10 @@ class Reservation:
         status: ReservationStatus = ReservationStatus.CHO_XAC_NHAN,
         notes: str = ""
     ):
-        # 1. Kiểm tra số khách không vượt quá sức chứa của bàn
         if num_guests > table.seats:
-            raise ValueError(f"Số lượng khách ({num_guests}) vượt quá sức chứa của bàn {table.name} ({table.seats} chỗ)!")
-
+            raise ValueError(
+                f"Số lượng khách ({num_guests}) vượt quá sức chứa của bàn {table.name} ({table.seats} chỗ)!"
+            )
         if start_time >= end_time:
             raise ValueError("Thời gian bắt đầu phải nhỏ hơn thời gian kết thúc!")
 
@@ -54,66 +66,42 @@ class Reservation:
         self.notes = notes
 
     def calculate_deposit(self, estimated_total: float = 0.0) -> float:
-        """
-        Tính số tiền đặt cọc cần nộp mà KHÔNG tự đổi self.status = DA_COC.
-        Quy định: Phòng/Bàn VIP cọc 50%, Bàn lớn (>=8 chỗ) cọc 30%, Bàn thường cọc 20%.
-        """
-        if self.table.is_vip:
-            deposit_rate = 0.50
+        is_vip = getattr(self.table, "is_vip", False)
+        if is_vip:
+            rate = 0.50
         elif self.table.seats >= 8:
-            deposit_rate = 0.30
+            rate = 0.30
         else:
-            deposit_rate = 0.20
+            rate = 0.20
 
-        amount = estimated_total * deposit_rate
-        self.deposit_amount = amount
-        # Giữ nguyên self.status, không gán DA_COC tại đây
-        return amount
+        self.deposit_amount = estimated_total * rate
+        return self.deposit_amount
 
-    def confirm_deposit(self):
-        """Cập nhật trạng thái sang Đã cọc khi xác nhận nộp tiền thành công"""
-        self.status = ReservationStatus.DA_COC
 
 def check_time_overlap(res1: Reservation, res2: Reservation) -> bool:
-    """
-    Kiểm tra hai đơn đặt bàn có đè trùng khung giờ trên CÙNG MỘT BÀN hay không.
-    ĐẶC BIỆT: Bỏ qua các đơn có trạng thái DA_HUY hoặc HOAN_THANH.
-    """
-    # Khác bàn -> Không đè giờ
     if res1.table.table_id != res2.table.table_id:
         return False
-
-    # Bỏ qua đơn ĐÃ HỦY hoặc HOÀN THÀNH
     ignored = [ReservationStatus.DA_HUY, ReservationStatus.HOAN_THANH]
     if res1.status in ignored or res2.status in ignored:
         return False
-
-    # Thuật toán đè giờ: start1 < end2 AND start2 < end1
     return (res1.start_time < res2.end_time) and (res2.start_time < res1.end_time)
 
-def tim_kiem_dat_ban(
-    reservations: List[Reservation],
-    keyword: Optional[str] = None,
-    status: Optional[ReservationStatus] = None,
-    date_str: Optional[str] = None
-) -> List[Reservation]:
-    """Tìm kiếm đơn đặt bàn theo từ khóa, trạng thái hoặc ngày (YYYY-MM-DD)"""
-    results = reservations.copy()
 
-    if keyword:
-        kw = keyword.strip().lower()
-        results = [
-            r for r in results
-            if kw in r.reservation_id.lower()
-            or kw in r.phone
-            or kw in r.customer_name.lower()
-            or kw in r.table.name.lower()
-        ]
+def load_reservations_from_json() -> List[dict]:
+    if not os.path.exists(PATH_DATBAN):
+        return []
+    try:
+        with open(PATH_DATBAN, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return []
 
-    if status:
-        results = [r for r in results if r.status == status]
 
-    if date_str:
-        results = [r for r in results if r.start_time.strftime("%Y-%m-%d") == date_str]
+def save_reservation_to_json(res_dict: dict):
+    data = load_reservations_from_json()
+    data = [item for item in data if item.get("reservation_id") != res_dict.get("reservation_id")]
+    data.append(res_dict)
 
-    return results
+    os.makedirs(os.path.dirname(PATH_DATBAN), exist_ok=True)
+    with open(PATH_DATBAN, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)

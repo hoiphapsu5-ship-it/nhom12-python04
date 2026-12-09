@@ -1,143 +1,102 @@
-import tkinter as tk
+import os
+import sys
 
+# Tự động thêm thư mục gốc dự án (nhom11-python04) vào sys.path
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../..")))
+
+# Các thư viện GUI và dữ liệu bên dưới
+import json
+import tkinter as tk
+from tkinter import ttk
+from modules.dat_ban import load_reservations_from_json
+
+PATH_BAN = "data/ban.json"
+
+# Fallback Widget nếu chưa gộp tệp widget của Người A
 try:
-    from widgets.table_widget import TableWidget
-except ModuleNotFoundError:
-    from modules.views.widgets.table_widget import TableWidget
+    from views.widgets.table_widget import TableWidget
+except (ImportError, ModuleNotFoundError):
+    class TableWidget(tk.Frame):
+        def __init__(self, parent, ban_id, ten_ban, suc_chua, status="Trống"):
+            bg_color = "#10b981" if status == "Trống" else "#f59e0b" if status in ["Đã đặt cọc", "Đã xác nhận"] else "#ef4444"
+            super().__init__(parent, bg=bg_color, width=120, height=80, highlightthickness=1, highlightbackground="#0f172a")
+            self.pack_propagate(False)
+            tk.Label(self, text=ten_ban, font=("Segoe UI", 9, "bold"), bg=bg_color, fg="white").pack(pady=(12, 2))
+            tk.Label(self, text=f"{suc_chua} chỗ | {status}", font=("Segoe UI", 8), bg=bg_color, fg="white").pack()
+
 
 class TableMapView(tk.Frame):
-    """Sơ đồ bàn Canvas căn giữa đẹp mắt & tự động thích ứng kích thước cửa sổ"""
     def __init__(self, parent):
         super().__init__(parent, bg="#f8fafc")
         self.parent = parent
         self._build_ui()
+        self._load_tables_from_json()
 
     def _build_ui(self):
-        # Header Top Bar
         header = tk.Frame(self, bg="#ffffff", padx=25, pady=15, bd=1, relief="groove")
         header.pack(fill="x")
-        tk.Label(header, text="SƠ ĐỒ BÀN & TRẠNG THÁI", font=("Segoe UI", 14, "bold"), bg="#ffffff", fg="#0f172a").pack(side="left")
+        tk.Label(
+            header,
+            text="SƠ ĐỒ BÀN ĂN TRỰC QUAN (CANVAS)",
+            font=("Segoe UI", 14, "bold"),
+            bg="#ffffff",
+            fg="#0f172a"
+        ).pack(side="left")
 
-        # KPI Summary Cards
-        kpi_frame = tk.Frame(self, bg="#f8fafc", padx=25, pady=15)
-        kpi_frame.pack(fill="x")
+        legend = tk.Frame(header, bg="#ffffff")
+        legend.pack(side="right")
+        self._add_legend(legend, "#10b981", "Trống")
+        self._add_legend(legend, "#f59e0b", "Đã Đặt Cọc")
+        self._add_legend(legend, "#ef4444", "Đang Phục Vụ")
 
-        self.lbl_empty = self._create_kpi_card(kpi_frame, "BÀN TRỐNG", "0", "#10b981", 0)
-        self.lbl_reserved = self._create_kpi_card(kpi_frame, "ĐÃ ĐẶT CỌC", "0", "#f59e0b", 1)
-        self.lbl_serving = self._create_kpi_card(kpi_frame, "ĐANG PHỤC VỤ", "0", "#ef4444", 2)
-        self.lbl_total = self._create_kpi_card(kpi_frame, "TỔNG SỐ BÀN", "0", "#6366f1", 3)
+        self.canvas = tk.Canvas(self, bg="#f8fafc", highlightthickness=0)
+        self.canvas.pack(fill="both", expand=True, padx=25, pady=20)
 
-        # Frame chứa Canvas & Scrollbar
-        map_frame = tk.Frame(self, bg="#ffffff", padx=15, pady=15, highlightthickness=1, highlightbackground="#e2e8f0")
-        map_frame.pack(fill="both", expand=True, padx=25, pady=(0, 20))
+    def _add_legend(self, parent, color, text):
+        box = tk.Frame(parent, bg=color, width=14, height=14)
+        box.pack(side="left", padx=(10, 4))
+        tk.Label(parent, text=text, font=("Segoe UI", 9), bg="#ffffff", fg="#475569").pack(side="left")
 
-        # Canvas & Scrollbar cuộn dọc
-        self.canvas_map = tk.Canvas(map_frame, bg="#f1f5f9", highlightthickness=0)
-        scrollbar_y = tk.Scrollbar(map_frame, orient="vertical", command=self.canvas_map.yview)
-        self.canvas_map.configure(yscrollcommand=scrollbar_y.set)
+    def _load_tables_from_json(self):
+        self.canvas.delete("all")
 
-        scrollbar_y.pack(side="right", fill="y")
-        self.canvas_map.pack(side="left", fill="both", expand=True)
+        reservations = load_reservations_from_json()
+        active_tables = {
+            r.get("table_id"): r.get("status")
+            for r in reservations
+            if r.get("status") not in ["Đã hủy", "Hoàn thành"]
+        }
 
-        # Sự kiện co giãn cửa sổ -> Tự động căn lại vị trí bàn vào chính giữa
-        self.canvas_map.bind("<Configure>", self._on_canvas_configure)
+        if not os.path.exists(PATH_BAN):
+            return
 
-        # Danh sách dữ liệu bàn ăn
-        self.tables_data = [
-            # Tầng 1
-            {"id": "B01", "name": "Bàn 01", "cap": 4, "status": "trống"},
-            {"id": "B02", "name": "Bàn 02", "cap": 2, "status": "đã_đặt"},
-            {"id": "B03", "name": "Bàn 03", "cap": 4, "status": "đang_phục_vụ"},
-            {"id": "B04", "name": "Bàn 04", "cap": 6, "status": "trống"},
-            {"id": "B05", "name": "Bàn 05", "cap": 4, "status": "trống"},
-            {"id": "B06", "name": "Bàn 06", "cap": 2, "status": "đã_đặt"},
-            {"id": "B07", "name": "Bàn 07", "cap": 8, "status": "đang_phục_vụ"},
-            {"id": "B08", "name": "Bàn 08", "cap": 4, "status": "trống"},
-            # Tầng 2 & Sân vườn
-            {"id": "B09", "name": "Bàn 09", "cap": 4, "status": "trống"},
-            {"id": "B10", "name": "Bàn 10", "cap": 6, "status": "đã_đặt"},
-            {"id": "B11", "name": "Bàn 11", "cap": 2, "status": "trống"},
-            {"id": "B12", "name": "Bàn 12", "cap": 4, "status": "trống"},
-            # Khu VIP
-            {"id": "VIP01", "name": "Phòng VIP 1", "cap": 12, "status": "đã_đặt"},
-            {"id": "VIP02", "name": "Phòng VIP 2", "cap": 10, "status": "trống"},
-            {"id": "VIP03", "name": "Phòng VIP 3", "cap": 15, "status": "đang_phục_vụ"},
-            {"id": "VIP04", "name": "Phòng VIP 4", "cap": 20, "status": "trống"},
-        ]
+        with open(PATH_BAN, "r", encoding="utf-8") as f:
+            tables = json.load(f)
 
-        self._update_kpi_numbers()
+        for t in tables:
+            t_id = t["table_id"]
+            status = active_tables.get(t_id, "Trống")
 
-    def _create_kpi_card(self, parent, title, val, color, col):
-        card = tk.Frame(parent, bg="#ffffff", padx=20, pady=12, highlightthickness=1, highlightbackground="#e2e8f0")
-        card.grid(row=0, column=col, padx=8, sticky="ew")
-        parent.columnconfigure(col, weight=1)
-
-        tk.Label(card, text=title, font=("Segoe UI", 8, "bold"), bg="#ffffff", fg="#64748b").pack(anchor="w")
-        lbl_val = tk.Label(card, text=val, font=("Segoe UI", 16, "bold"), bg="#ffffff", fg=color)
-        lbl_val.pack(anchor="w")
-        return lbl_val
-
-    def _update_kpi_numbers(self):
-        c_empty = sum(1 for t in self.tables_data if t["status"] == "trống")
-        c_reserved = sum(1 for t in self.tables_data if t["status"] == "đã_đặt")
-        c_serving = sum(1 for t in self.tables_data if t["status"] == "đang_phục_vụ")
-
-        self.lbl_empty.config(text=str(c_empty))
-        self.lbl_reserved.config(text=str(c_reserved))
-        self.lbl_serving.config(text=str(c_serving))
-        self.lbl_total.config(text=str(len(self.tables_data)))
-
-    def _on_canvas_configure(self, event):
-        """Tự động tính toán vị trí để căn giữa các bàn khi mở ứng dụng hoặc đổi cỡ cửa sổ"""
-        self._render_tables(canvas_width=event.width)
-
-    def _render_tables(self, canvas_width):
-        self.canvas_map.delete("all")
-
-        cols = 4
-        card_w, card_h = 130, 95
-        gap_x, gap_y = 30, 25
-        start_y = 35
-
-        # Tính tổng chiều rộng của khối bàn (4 cột)
-        total_grid_w = cols * card_w + (cols - 1) * gap_x
-
-        # THUẬT TOÁN CĂN GIỮA: Tính khoảng cách lề trái start_x
-        start_x = max(25, (canvas_width - total_grid_w) // 2)
-
-        max_y = start_y
-
-        for idx, t in enumerate(self.tables_data):
-            row = idx // cols
-            col = idx % cols
-
-            x = start_x + col * (card_w + gap_x)
-            y = start_y + row * (card_h + gap_y)
-            max_y = max(max_y, y + card_h + gap_y)
-
-            w = TableWidget(
-                self.canvas_map,
-                ban_id=t["id"],
+            widget = TableWidget(
+                self.canvas,
+                ban_id=t_id,
                 ten_ban=t["name"],
-                suc_chua=t["cap"],
-                status=t["status"],
-                on_select=self._on_select,
-                on_double_click=self._on_double_click
+                suc_chua=t["seats"],
+                status=status
             )
-            self.canvas_map.create_window(x, y, window=w, anchor="nw")
 
-        # Cập nhật vùng cuộn Canvas
-        self.canvas_map.config(scrollregion=(0, 0, canvas_width, max_y))
+            self.canvas.create_window(
+                t.get("pos_x", 50),
+                t.get("pos_y", 50),
+                window=widget,
+                anchor="nw"
+            )
 
-    def _on_select(self, ban_id):
-        print(f"Đã chọn bàn: {ban_id}")
-
-    def _on_double_click(self, ban_id):
-        print(f"Xem chi tiết đặt bàn: {ban_id}")
 
 if __name__ == "__main__":
     root = tk.Tk()
-    root.geometry("1000x680")
+    root.title("Sơ đồ bàn ăn")
+    root.geometry("900x600")
     app = TableMapView(root)
     app.pack(fill="both", expand=True)
     root.mainloop()

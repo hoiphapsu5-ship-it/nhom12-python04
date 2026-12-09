@@ -1,32 +1,27 @@
+"""
+Module: chinh_sach_uu_dai.py
+Phụ trách: Thành viên 2 (Nguyễn Thị Rơi / Người B)
+"""
+
 from modules.quan_ly_khach_hang import Customer, CustomerType, VIPTier
 
-class ChinhSachUuDai:
-    """Quản lý chính sách ưu đãi và chiết khấu cho khách hàng"""
 
+class ChinhSachUuDai:
     @staticmethod
     def get_discount_rate(customer: Customer) -> float:
-        """Trả về tỷ lệ chiết khấu giảm giá (0.0 đến 0.15) dựa trên nhóm khách hàng và hạng VIP"""
-        if not customer:
-            return 0.0
-
-        c_type = customer.get_customer_type()
-
-        if c_type == CustomerType.VIP:
-            discounts = {
-                VIPTier.STANDARD: 0.0,
-                VIPTier.SILVER: 0.05,
-                VIPTier.GOLD: 0.10,
-                VIPTier.DIAMOND: 0.15
-            }
-            return discounts.get(customer.vip_tier, 0.0)
-
-        elif c_type == CustomerType.DOITAC:
-            return 0.10  # Chiết khấu 10% cho đối tác
-
-        return 0.0  # Khách vãng lai áp dụng giá niêm yết
+        if customer.customer_type == CustomerType.VIP:
+            if customer.vip_tier == VIPTier.DIAMOND:
+                return 0.15
+            elif customer.vip_tier == VIPTier.GOLD:
+                return 0.10
+            elif customer.vip_tier == VIPTier.SILVER:
+                return 0.05
+            return 0.00
+        elif customer.customer_type == CustomerType.DOITAC:
+            return 0.10
+        return 0.00
 
     @staticmethod
-    def tinh_tien_sau_giam(tong_tien: float, customer: Customer) -> float:
-        """Tính tổng tiền sau khi đã trừ chiết khấu giảm giá"""
+    def tinh_tien_sau_giam(total_amount: float, customer: Customer) -> float:
         rate = ChinhSachUuDai.get_discount_rate(customer)
-        return tong_tien * (1.0 - rate)
+        return total_amount * (1 - rate)
