@@ -219,7 +219,8 @@ class BookingView(tk.Frame):
                 raise ValueError("Vui lòng chọn một bàn ăn hợp lệ!")
 
             validate_phone(phone)
-            validate_name(ten_khach)
+            if not validate_name(ten_khach):
+                raise ValueError("Họ tên không hợp lệ! Chỉ được chứa chữ cái và khoảng trắng.")
 
             table_id = ban_str.split(" - ")[0]
             room_type = "Phòng thường"

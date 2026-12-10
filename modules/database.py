@@ -1,153 +1,147 @@
+"""
+Module quản lý lưu trữ dữ liệu dạng JSON cho Nhiệm vụ A (Người A).
+Lưu 4 tệp trong thư mục data/: areas.json, rooms.json, tables.json, users.json.
+Sử dụng thư viện chuẩn json (json.load / json.dump) và xử lý ngoại lệ try...except.
+"""
+import json
 import os
-import sqlite3
 from typing import Dict, List, Optional
 from modules.nguoi_dung import Role, User
 from modules.quan_ly_ban_phong import Area, Room, RoomType, Table, TableStatus
 
 
 class DatabaseManager:
-    """Quản lý kết nối và schema SQLite cho các bảng: areas, rooms, tables, users"""
+    """Quản lý đọc/ghi dữ liệu JSON cho 4 nhóm: areas, rooms, tables, users"""
 
-    def __init__(self, db_path: str = "database/restaurant.db"):
-        self.db_path = db_path
-        if db_path != ":memory:":
-            parent = os.path.dirname(db_path)
-            if parent:
-                os.makedirs(parent, exist_ok=True)
-        self.conn = sqlite3.connect(db_path)
-        self.conn.row_factory = sqlite3.Row
-        self.conn.execute("PRAGMA foreign_keys = ON")
+    def __init__(self, data_dir: str = "data"):
+        self._in_memory = data_dir == ":memory:"
+        if self._in_memory:
+            self.data_dir = ":memory:"
+            self._mem_store: Dict[str, List[dict]] = {
+                "areas": [],
+                "rooms": [],
+                "tables": [],
+                "users": [],
+            }
+        else:
+            # Nếu truyền đường dẫn file (vd: .../restaurant.db) thì tự lấy thư mục chứa nó
+            if data_dir.endswith((".db", ".sqlite", ".json")):
+                data_dir = os.path.dirname(data_dir) or "data"
+            self.data_dir = data_dir
+            os.makedirs(self.data_dir, exist_ok=True)
+            self._mem_store = {}
         self.init_schema()
 
+    def _file_path(self, name: str) -> str:
+        return os.path.join(self.data_dir, f"{name}.json")
+
+    def _read_json(self, name: str) -> List[dict]:
+        """Đọc danh sách bản ghi từ file JSON, có xử lý lỗi FileNotFoundError & JSONDecodeError"""
+        if self._in_memory:
+            return list(self._mem_store.get(name, []))
+        path = self._file_path(name)
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                return data if isinstance(data, list) else []
+        except (FileNotFoundError, json.JSONDecodeError):
+            return []
+
+    def _write_json(self, name: str, records: List[dict]):
+        """Ghi danh sách bản ghi ra file JSON chuẩn UTF-8"""
+        if self._in_memory:
+            self._mem_store[name] = list(records)
+            return
+        os.makedirs(self.data_dir, exist_ok=True)
+        path = self._file_path(name)
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(records, f, ensure_ascii=False, indent=2)
+
+    def _upsert(self, name: str, key_field: str, record: dict):
+        """Thêm mới hoặc cập nhật bản ghi theo khóa chính"""
+        records = self._read_json(name)
+        records = [r for r in records if r.get(key_field) != record[key_field]]
+        records.append(record)
+        self._write_json(name, records)
+
     def init_schema(self):
-        """Khởi tạo 4 bảng dữ liệu theo yêu cầu Nhiệm vụ A"""
-        cursor = self.conn.cursor()
-        cursor.executescript(
-            """
-            CREATE TABLE IF NOT EXISTS areas (
-                area_id TEXT PRIMARY KEY,
-                name TEXT NOT NULL
-            );
+        """Khởi tạo sẵn 4 file JSON rỗng nếu chưa tồn tại"""
+        if self._in_memory:
+            return
+        for name in ("areas", "rooms", "tables", "users"):
+            path = self._file_path(name)
+            if not os.path.exists(path):
+                self._write_json(name, [])
 
-            CREATE TABLE IF NOT EXISTS rooms (
-                room_id TEXT PRIMARY KEY,
-                area_id TEXT,
-                name TEXT NOT NULL,
-                room_type TEXT NOT NULL,
-                capacity INTEGER NOT NULL,
-                surcharge_rate REAL NOT NULL DEFAULT 0.0,
-                amenities TEXT DEFAULT '',
-                FOREIGN KEY (area_id) REFERENCES areas(area_id) ON DELETE SET NULL
-            );
-
-            CREATE TABLE IF NOT EXISTS tables (
-                table_id TEXT PRIMARY KEY,
-                room_id TEXT NOT NULL,
-                name TEXT NOT NULL,
-                seats INTEGER NOT NULL,
-                pos_x INTEGER NOT NULL DEFAULT 0,
-                pos_y INTEGER NOT NULL DEFAULT 0,
-                status TEXT NOT NULL,
-                FOREIGN KEY (room_id) REFERENCES rooms(room_id) ON DELETE CASCADE
-            );
-
-            CREATE TABLE IF NOT EXISTS users (
-                username TEXT PRIMARY KEY,
-                full_name TEXT DEFAULT '',
-                role TEXT NOT NULL,
-                salt TEXT NOT NULL,
-                password_hash TEXT NOT NULL
-            );
-            """
-        )
-        self.conn.commit()
-
-    # --- Lưu dữ liệu ---
+    # --- Lưu dữ liệu vào JSON ---
     def save_area(self, area: Area):
-        self.conn.execute(
-            "INSERT OR REPLACE INTO areas (area_id, name) VALUES (?, ?)",
-            (area.area_id, area.name),
-        )
-        self.conn.commit()
+        self._upsert("areas", "area_id", {
+            "area_id": area.area_id,
+            "name": area.name,
+        })
 
     def save_room(self, room: Room):
-        area_id = room.area.area_id if room.area else None
-        amenities_str = ",".join(room.amenities)
-        self.conn.execute(
-            """
-            INSERT OR REPLACE INTO rooms
-                (room_id, area_id, name, room_type, capacity, surcharge_rate, amenities)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
-            """,
-            (
-                room.room_id,
-                area_id,
-                room.name,
-                room.room_type.value,
-                room.capacity,
-                room.surcharge_rate,
-                amenities_str,
-            ),
-        )
-        self.conn.commit()
+        self._upsert("rooms", "room_id", {
+            "room_id": room.room_id,
+            "area_id": room.area.area_id if room.area else None,
+            "name": room.name,
+            "room_type": room.room_type.value,
+            "capacity": room.capacity,
+            "surcharge_rate": room.surcharge_rate,
+            "amenities": list(room.amenities),
+        })
 
     def save_table(self, table: Table):
-        self.conn.execute(
-            """
-            INSERT OR REPLACE INTO tables
-                (table_id, room_id, name, seats, pos_x, pos_y, status)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
-            """,
-            (
-                table.table_id,
-                table.room.room_id,
-                table.name,
-                table.seats,
-                table.position[0],
-                table.position[1],
-                table.status.value,
-            ),
-        )
-        self.conn.commit()
+        self._upsert("tables", "table_id", {
+            "table_id": table.table_id,
+            "room_id": table.room.room_id if table.room else None,
+            "name": table.name,
+            "seats": table.seats,
+            "pos_x": table.position[0],
+            "pos_y": table.position[1],
+            "status": table.status.value,
+        })
 
     def save_user(self, user: User):
-        self.conn.execute(
-            """
-            INSERT OR REPLACE INTO users (username, full_name, role, salt, password_hash)
-            VALUES (?, ?, ?, ?, ?)
-            """,
-            (user.username, user.full_name, user.role.value, user.salt, user.password_hash),
-        )
-        self.conn.commit()
+        self._upsert("users", "username", {
+            "username": user.username,
+            "full_name": user.full_name,
+            "role": user.role.value,
+            "salt": user.salt,
+            "password_hash": user.password_hash,
+        })
 
-    # --- Đọc dữ liệu ---
+    # --- Đọc dữ liệu từ JSON ---
     def load_all_areas(self) -> Dict[str, Area]:
-        rows = self.conn.execute("SELECT * FROM areas").fetchall()
-        return {row["area_id"]: Area(row["area_id"], row["name"]) for row in rows}
+        return {
+            row["area_id"]: Area(row["area_id"], row["name"])
+            for row in self._read_json("areas")
+        }
 
     def load_all_rooms(self, areas: Optional[Dict[str, Area]] = None) -> Dict[str, Room]:
-        rows = self.conn.execute("SELECT * FROM rooms").fetchall()
         rooms: Dict[str, Room] = {}
-        for row in rows:
-            amenities = [a for a in row["amenities"].split(",") if a] if row["amenities"] else []
+        for row in self._read_json("rooms"):
+            amenities = row.get("amenities", [])
+            if isinstance(amenities, str):
+                amenities = [a for a in amenities.split(",") if a]
             room = Room(
                 room_id=row["room_id"],
                 name=row["name"],
                 room_type=RoomType(row["room_type"]),
                 capacity=row["capacity"],
                 amenities=amenities,
-                surcharge_rate=row["surcharge_rate"],
+                surcharge_rate=row.get("surcharge_rate", 0.0),
             )
-            if areas and row["area_id"] in areas:
-                areas[row["area_id"]].add_room(room)
+            area_id = row.get("area_id")
+            if areas and area_id in areas:
+                areas[area_id].add_room(room)
             rooms[room.room_id] = room
         return rooms
 
     def load_all_tables(self, rooms: Dict[str, Room]) -> Dict[str, Table]:
-        rows = self.conn.execute("SELECT * FROM tables").fetchall()
         tables: Dict[str, Table] = {}
-        for row in rows:
-            room = rooms.get(row["room_id"])
+        for row in self._read_json("tables"):
+            room = rooms.get(row.get("room_id"))
             if room is None:
                 continue
             table = Table(
@@ -155,20 +149,19 @@ class DatabaseManager:
                 room=room,
                 name=row["name"],
                 seats=row["seats"],
-                x=row["pos_x"],
-                y=row["pos_y"],
+                x=row.get("pos_x", 0),
+                y=row.get("pos_y", 0),
             )
             table.status = TableStatus(row["status"])
             tables[table.table_id] = table
         return tables
 
     def load_all_users(self) -> List[User]:
-        rows = self.conn.execute("SELECT * FROM users").fetchall()
         users: List[User] = []
-        for row in rows:
+        for row in self._read_json("users"):
             user = User.__new__(User)
             user.username = row["username"]
-            user.full_name = row["full_name"]
+            user.full_name = row.get("full_name", "")
             user.role = Role(row["role"])
             user.salt = row["salt"]
             user.password_hash = row["password_hash"]
@@ -176,4 +169,5 @@ class DatabaseManager:
         return users
 
     def close(self):
-        self.conn.close()
+        """Giữ tương thích giao diện đóng kết nối"""
+        pass

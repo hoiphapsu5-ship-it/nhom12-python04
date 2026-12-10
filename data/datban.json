@@ -21,10 +21,7 @@
   },
   {
     "reservation_id": "R003",
-    "table_id": [
-      "T01",
-      "Bàn 01 (Phòng thường)"
-    ],
+    "table_id": "T01",
     "table_name": "T01 - Bàn 01",
     "room_type": "Phòng thường",
     "customer_name": "long",
@@ -35,9 +32,9 @@
   },
   {
     "reservation_id": "R004",
-    "table_id": "VIP01",
-    "table_name": "VIP01 - Phòng VIP 1",
-    "room_type": "Phòng VIP",
+    "table_id": "GĐ01",
+    "table_name": "GĐ01 - Bàn Gia Đình 1",
+    "room_type": "Phòng gia đình",
     "customer_name": "na",
     "phone": "0123456123",
     "num_guests": 2,

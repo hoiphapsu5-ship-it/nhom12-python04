@@ -42,13 +42,11 @@ def validate_email(email: str) -> bool:
 
 
 def validate_name(name: str) -> bool:
-    """Kiểm tra Họ tên không rỗng, chỉ chứa chữ cái và khoảng trắng"""
+    """Kiểm tra Họ tên không rỗng, chỉ chứa chữ cái, khoảng trắng và dấu ngoặc đơn"""
     if not name or not name.strip():
-        raise ValueError("Họ và tên không được để trống!")
-    pattern = r"^[a-zA-ZàáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđĐ\s]+$"
-    if not re.match(pattern, name.strip()):
-        raise ValueError("Họ tên chỉ được chứa chữ cái và khoảng trắng!")
-    return True
+        return False
+    pattern = r"^[a-zA-ZàáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđĐ\s()]+$"
+    return bool(re.match(pattern, name.strip()))
 
 
 class Customer:
@@ -59,36 +57,109 @@ class Customer:
         phone: str,
         email: str = "",
         customer_type: CustomerType = CustomerType.VANGLAI,
-        vip_tier: VIPTier = VIPTier.STANDARD,
+        vip_tier=VIPTier.STANDARD,
         total_spending: float = 0.0
     ):
-        validate_name(full_name)
+        if not validate_name(full_name):
+            raise ValueError("Họ tên không hợp lệ! Chỉ được chứa chữ cái và khoảng trắng.")
         validate_phone(phone)
         validate_email(email)
 
+        # Hỗ trợ cả cách gọi truyền total_spending ở tham số thứ 6 (từ seed_data.py)
+        if isinstance(vip_tier, (int, float)) and not isinstance(vip_tier, bool):
+            total_spending = float(vip_tier)
+            vip_tier = VIPTier.STANDARD
+
         self.customer_id = customer_id
-        self.full_name = full_name.strip().title()
+        self.full_name = full_name.strip()
         self.phone = phone.strip()
         self.email = email.strip()
         self.customer_type = customer_type if isinstance(customer_type, CustomerType) else CustomerType(customer_type)
         self.vip_tier = vip_tier if isinstance(vip_tier, VIPTier) else VIPTier(vip_tier)
-        self.total_spending = max(0.0, total_spending)
+        self.total_spending = max(0.0, float(total_spending))
         self.update_vip_tier()
+
+    @property
+    def name(self) -> str:
+        return self.full_name
+
+    @name.setter
+    def name(self, value: str):
+        self.full_name = value
+
+    @property
+    def total_spent(self) -> float:
+        return self.total_spending
+
+    @total_spent.setter
+    def total_spent(self, value: float):
+        self.total_spending = max(0.0, float(value))
+        self.update_vip_tier()
+
+    def get_customer_type(self) -> CustomerType:
+        return self.customer_type
+
+    def get_discount(self) -> float:
+        """Trả về tỷ lệ giảm giá theo hạng VIP / loại khách"""
+        tier_rates = {
+            VIPTier.DIAMOND: 0.15,
+            VIPTier.GOLD: 0.10,
+            VIPTier.SILVER: 0.05,
+            VIPTier.STANDARD: 0.00,
+        }
+        rate = tier_rates.get(self.vip_tier, 0.00)
+        if self.customer_type == CustomerType.DOITAC:
+            return max(rate, 0.10)
+        return rate
+
+    def add_spending(self, amount: float) -> float:
+        """Cộng thêm chi tiêu cho khách và tự động cập nhật hạng VIP"""
+        if amount < 0:
+            raise ValueError("Số tiền chi tiêu không được âm!")
+        self.total_spending += float(amount)
+        self.update_vip_tier()
+        return self.total_spending
 
     def update_vip_tier(self) -> VIPTier:
         """Tự động nâng hạng VIP dựa trên tổng chi tiêu dồn"""
         if self.total_spending >= 50_000_000:
             self.vip_tier = VIPTier.DIAMOND
-            self.customer_type = CustomerType.VIP
+            if self.customer_type == CustomerType.VANGLAI:
+                self.customer_type = CustomerType.VIP
         elif self.total_spending >= 20_000_000:
             self.vip_tier = VIPTier.GOLD
-            self.customer_type = CustomerType.VIP
+            if self.customer_type == CustomerType.VANGLAI:
+                self.customer_type = CustomerType.VIP
         elif self.total_spending >= 5_000_000:
             self.vip_tier = VIPTier.SILVER
-            self.customer_type = CustomerType.VIP
+            if self.customer_type == CustomerType.VANGLAI:
+                self.customer_type = CustomerType.VIP
         else:
             self.vip_tier = VIPTier.STANDARD
         return self.vip_tier
+
+
+class QuanLyKhachHang:
+    """Lớp quản lý danh sách và tìm kiếm khách hàng"""
+
+    def __init__(self, customers: List[Customer] = None):
+        self.customers: List[Customer] = list(customers) if customers else []
+
+    def add_customer(self, customer: Customer) -> Customer:
+        self.customers.append(customer)
+        return customer
+
+    def tim_kiem_khach_hang(self, keyword: str = "") -> List[Customer]:
+        kw = keyword.strip().lower()
+        if not kw:
+            return list(self.customers)
+        return [
+            c for c in self.customers
+            if kw in c.customer_id.lower()
+            or kw in c.full_name.lower()
+            or kw in c.phone.lower()
+            or kw in c.email.lower()
+        ]
 
 
 def load_customers_from_json() -> List[Customer]:

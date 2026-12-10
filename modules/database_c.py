@@ -1,103 +1,133 @@
 """
-Database SQLite cho Nhiệm vụ 3 (Người C): bảng menu_items, orders, order_items.
-Dùng chung file database/restaurant.db với DatabaseManager của Người A.
+Lưu trữ dữ liệu dạng JSON cho Nhiệm vụ 3 (Người C): menu_items.json và orders.json.
+Dùng chung thư mục data/ với DatabaseManager của Người A và JSON của Người B.
 """
+import json
 import os
-import sqlite3
 from typing import Dict, List
 
 from modules.thuc_don import MenuItem, tao_mon
 
-DUONG_DAN_SCHEMA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                                "database", "schema_c.sql")
-
 
 class ThucDonDatabase:
-    """Lưu / đọc thực đơn và hóa đơn trong SQLite"""
+    """Lưu / đọc thực đơn và hóa đơn bằng file JSON"""
 
-    def __init__(self, db_path: str = "database/restaurant.db"):
-        if db_path != ":memory:":
-            thu_muc = os.path.dirname(db_path)
-            if thu_muc:
-                os.makedirs(thu_muc, exist_ok=True)
-        self.conn = sqlite3.connect(db_path)
-        self.conn.row_factory = sqlite3.Row
-        self.conn.execute("PRAGMA foreign_keys = ON")
+    def __init__(self, data_dir: str = "data"):
+        self._in_memory = data_dir == ":memory:"
+        if self._in_memory:
+            self.data_dir = ":memory:"
+            self._mem_store: Dict[str, List[dict]] = {"menu_items": [], "orders": []}
+        else:
+            if data_dir.endswith((".db", ".sqlite", ".json")):
+                data_dir = os.path.dirname(data_dir) or "data"
+            self.data_dir = data_dir
+            os.makedirs(self.data_dir, exist_ok=True)
+            self._mem_store = {}
         self.init_schema()
 
+    def _file_path(self, name: str) -> str:
+        return os.path.join(self.data_dir, f"{name}.json")
+
+    def _read_json(self, name: str) -> List[dict]:
+        if self._in_memory:
+            return list(self._mem_store.get(name, []))
+        path = self._file_path(name)
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                return data if isinstance(data, list) else []
+        except (FileNotFoundError, json.JSONDecodeError):
+            return []
+
+    def _write_json(self, name: str, records: List[dict]):
+        if self._in_memory:
+            self._mem_store[name] = list(records)
+            return
+        os.makedirs(self.data_dir, exist_ok=True)
+        with open(self._file_path(name), "w", encoding="utf-8") as f:
+            json.dump(records, f, ensure_ascii=False, indent=2)
+
     def init_schema(self):
-        """Tạo 3 bảng menu_items, orders, order_items từ file schema_c.sql"""
-        with open(DUONG_DAN_SCHEMA, encoding="utf-8") as f:
-            self.conn.executescript(f.read())
-        self.conn.commit()
+        """Khởi tạo 2 file menu_items.json và orders.json nếu chưa tồn tại"""
+        if self._in_memory:
+            return
+        for name in ("menu_items", "orders"):
+            if not os.path.exists(self._file_path(name)):
+                self._write_json(name, [])
 
     # --- Thực đơn ---
     def save_menu_item(self, item: MenuItem, commit: bool = True):
-        self.conn.execute(
-            "INSERT OR REPLACE INTO menu_items (item_id, name, price, category, tax_rate) "
-            "VALUES (?, ?, ?, ?, ?)",
-            (item.item_id, item.name, item.price, item.category.value, item.tax_rate()),
-        )
-        if commit:
-            self.conn.commit()
+        records = self._read_json("menu_items")
+        records = [r for r in records if r.get("item_id") != item.item_id]
+        records.append({
+            "item_id": item.item_id,
+            "name": item.name,
+            "price": item.price,
+            "category": item.category.value,
+            "tax_rate": item.tax_rate(),
+        })
+        records.sort(key=lambda r: r["item_id"])
+        self._write_json("menu_items", records)
 
     def save_menu(self, items: List[MenuItem]):
-        for item in items:
-            self.save_menu_item(item, commit=False)
-        self.conn.commit()
+        records = [
+            {
+                "item_id": item.item_id,
+                "name": item.name,
+                "price": item.price,
+                "category": item.category.value,
+                "tax_rate": item.tax_rate(),
+            }
+            for item in sorted(items, key=lambda x: x.item_id)
+        ]
+        self._write_json("menu_items", records)
 
     def delete_menu_item(self, item_id: str):
-        self.conn.execute("DELETE FROM menu_items WHERE item_id = ?", (item_id,))
-        self.conn.commit()
+        records = [r for r in self._read_json("menu_items") if r.get("item_id") != item_id]
+        self._write_json("menu_items", records)
 
     def load_menu(self) -> List[MenuItem]:
-        """Đọc thực đơn, tạo lại đúng lớp con (Appetizer, MainCourse...) theo danh mục"""
-        rows = self.conn.execute("SELECT * FROM menu_items ORDER BY item_id").fetchall()
+        """Đọc thực đơn từ JSON, tạo lại đúng lớp con (Appetizer, MainCourse...)"""
+        rows = sorted(self._read_json("menu_items"), key=lambda r: r["item_id"])
         return [tao_mon(r["item_id"], r["name"], r["price"], r["category"]) for r in rows]
 
     # --- Hóa đơn ---
     def save_order(self, order):
-        """Lưu hóa đơn và các dòng món (ghi đè nếu đã tồn tại)"""
+        """Lưu hóa đơn và các dòng món vào orders.json"""
         for oi in order.items:
             self.save_menu_item(oi.item, commit=False)
-        self.conn.execute("DELETE FROM order_items WHERE order_id = ?", (order.order_id,))
-        self.conn.execute(
-            """INSERT OR REPLACE INTO orders
-               (order_id, table_id, customer_id, reservation_id, created_at, paid_at, status,
-                subtotal, tax, room_surcharge, discount, total)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-            (
-                order.order_id,
-                getattr(order.table, "table_id", None),
-                getattr(order.customer, "customer_id", None),
-                getattr(order.reservation, "reservation_id", None),
-                order.created_at.isoformat(timespec="seconds"),
-                order.paid_at.isoformat(timespec="seconds") if order.paid_at else None,
-                order.status,
-                order.get_subtotal(),
-                order.get_tax(),
-                order.get_room_surcharge(),
-                order.get_discount(),
-                order.get_total(),
-            ),
-        )
-        self.conn.executemany(
-            "INSERT INTO order_items (order_id, item_id, quantity, unit_price, final_price, note) "
-            "VALUES (?, ?, ?, ?, ?, ?)",
-            [(order.order_id, oi.item.item_id, oi.quantity, oi.item.price,
-              oi.item.get_final_price(), oi.note) for oi in order.items],
-        )
-        self.conn.commit()
+        records = [r for r in self._read_json("orders") if r.get("order_id") != order.order_id]
+        records.append({
+            "order_id": order.order_id,
+            "table_id": getattr(order.table, "table_id", None),
+            "customer_id": getattr(order.customer, "customer_id", None),
+            "reservation_id": getattr(order.reservation, "reservation_id", None),
+            "created_at": order.created_at.isoformat(timespec="seconds"),
+            "paid_at": order.paid_at.isoformat(timespec="seconds") if order.paid_at else None,
+            "status": order.status,
+            "subtotal": order.get_subtotal(),
+            "tax": order.get_tax(),
+            "room_surcharge": order.get_room_surcharge(),
+            "discount": order.get_discount(),
+            "total": order.get_total(),
+            "items": [
+                {
+                    "order_id": order.order_id,
+                    "item_id": oi.item.item_id,
+                    "quantity": oi.quantity,
+                    "unit_price": oi.item.price,
+                    "final_price": oi.item.get_final_price(),
+                    "note": oi.note,
+                }
+                for oi in order.items
+            ],
+        })
+        records.sort(key=lambda r: r["created_at"])
+        self._write_json("orders", records)
 
     def load_orders(self) -> List[Dict]:
         """Đọc danh sách hóa đơn (dạng dict) kèm các dòng món"""
-        orders = []
-        for row in self.conn.execute("SELECT * FROM orders ORDER BY created_at").fetchall():
-            data = dict(row)
-            data["items"] = [dict(r) for r in self.conn.execute(
-                "SELECT * FROM order_items WHERE order_id = ?", (row["order_id"],)).fetchall()]
-            orders.append(data)
-        return orders
+        return self._read_json("orders")
 
     def close(self):
-        self.conn.close()
+        pass

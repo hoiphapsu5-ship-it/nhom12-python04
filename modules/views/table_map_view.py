@@ -61,16 +61,20 @@ class TableMapView(tk.Frame):
         self.canvas.delete("all")
 
         reservations = load_reservations_from_json()
-        active_tables = {
-            r.get("table_id"): r.get("status")
-            for r in reservations
-            if r.get("status") not in ["Đã hủy", "Hoàn thành"]
-        }
+        active_tables = {}
+        for r in reservations:
+            if r.get("status") not in ["Đã hủy", "Hoàn thành"]:
+                tid = r.get("table_id")
+                if isinstance(tid, list):
+                    tid = tid[0] if tid else ""
+                if tid:
+                    active_tables[str(tid)] = r.get("status")
 
-        if not os.path.exists(PATH_BAN):
+        ban_path = PATH_BAN if os.path.exists(PATH_BAN) else "modules/data/ban.json"
+        if not os.path.exists(ban_path):
             return
 
-        with open(PATH_BAN, "r", encoding="utf-8") as f:
+        with open(ban_path, "r", encoding="utf-8") as f:
             tables = json.load(f)
 
         for t in tables:

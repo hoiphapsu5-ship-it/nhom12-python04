@@ -122,17 +122,39 @@ class Room:
 class Table:
     """Class đại diện cho Bàn ăn"""
 
-    def __init__(self, table_id: str, room: Room, name: str, seats: int, x: int, y: int):
+    def __init__(
+        self,
+        table_id: str,
+        room: Optional[Room],
+        name: str = "",
+        seats: int = 4,
+        x: int = 0,
+        y: int = 0,
+        is_vip: bool = False,
+    ):
+        # Hỗ trợ thêm cách gọi rút gọn từ module đặt bàn: Table("T01", "Bàn 01", seats=4)
+        if isinstance(room, str):
+            name = room
+            room = None
+
         self.table_id = table_id
         self.room = room
         self.name = name
         self.seats = seats
         self.position = (x, y)  # Tọa độ x, y để vẽ GUI
         self.status = TableStatus.TRONG
+        self._is_vip = is_vip
 
         # Tự động đăng ký bàn vào danh sách bàn của phòng
         if room is not None and self not in room.tables:
             room.tables.append(self)
+
+    @property
+    def is_vip(self) -> bool:
+        """Kiểm tra bàn có thuộc phòng VIP không"""
+        if self._is_vip:
+            return True
+        return self.room is not None and self.room.room_type == RoomType.VIP
 
     def change_status(self, new_status: TableStatus):
         """Đổi trạng thái bàn"""

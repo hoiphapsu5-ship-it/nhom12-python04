@@ -107,34 +107,36 @@ class TestNguoiA(unittest.TestCase):
         self.assertTrue(mgr.delete_table("T2"))
         self.assertNotIn("T2", mgr.tables)
 
-    def test_database_sqlite(self):
-        """Test khởi tạo schema SQLite và lưu/đọc 4 bảng areas, rooms, tables, users"""
-        db = DatabaseManager(":memory:")
-        try:
-            area = Area("A1", "Tầng 1")
-            room = Room("R1", "Phòng VIP 1", RoomType.VIP, 10, amenities=["Máy lạnh"])
-            area.add_room(room)
-            table = Table("T1", room, "VIP-01", 4, 100, 120)
-            table.change_status(TableStatus.DA_DAT_COC)
-            user = User("admin", "admin123", Role.ADMIN, "Quản trị viên")
+    def test_database_json(self):
+        """Test lưu và đọc 4 file JSON: areas.json, rooms.json, tables.json, users.json"""
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            db = DatabaseManager(tmp_dir)
+            try:
+                area = Area("A1", "Tầng 1")
+                room = Room("R1", "Phòng VIP 1", RoomType.VIP, 10, amenities=["Máy lạnh"])
+                area.add_room(room)
+                table = Table("T1", room, "VIP-01", 4, 100, 120)
+                table.change_status(TableStatus.DA_DAT_COC)
+                user = User("admin", "admin123", Role.ADMIN, "Quản trị viên")
 
-            db.save_area(area)
-            db.save_room(room)
-            db.save_table(table)
-            db.save_user(user)
+                db.save_area(area)
+                db.save_room(room)
+                db.save_table(table)
+                db.save_user(user)
 
-            areas = db.load_all_areas()
-            rooms = db.load_all_rooms(areas)
-            tables = db.load_all_tables(rooms)
-            users = db.load_all_users()
+                areas = db.load_all_areas()
+                rooms = db.load_all_rooms(areas)
+                tables = db.load_all_tables(rooms)
+                users = db.load_all_users()
 
-            self.assertIn("A1", areas)
-            self.assertEqual(rooms["R1"].room_type, RoomType.VIP)
-            self.assertEqual(tables["T1"].status, TableStatus.DA_DAT_COC)
-            self.assertEqual(tables["T1"].position, (100, 120))
-            self.assertTrue(users[0].verify_password("admin123"))
-        finally:
-            db.close()
+                self.assertIn("A1", areas)
+                self.assertEqual(rooms["R1"].room_type, RoomType.VIP)
+                self.assertEqual(tables["T1"].status, TableStatus.DA_DAT_COC)
+                self.assertEqual(tables["T1"].position, (100, 120))
+                self.assertTrue(users[0].verify_password("admin123"))
+            finally:
+                db.close()
 
 
 if __name__ == "__main__":

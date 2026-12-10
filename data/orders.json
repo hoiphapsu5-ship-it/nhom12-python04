@@ -1,0 +1,354 @@
+[
+  {
+    "order_id": "HD001",
+    "table_id": "B01",
+    "customer_id": "KH01",
+    "reservation_id": "DB01",
+    "created_at": "2026-11-27T18:00:00",
+    "paid_at": "2026-11-27T21:00:00",
+    "status": "Đã thanh toán",
+    "subtotal": 2638500.0,
+    "tax": 188500.0,
+    "room_surcharge": 659625.0,
+    "discount": 395775.0,
+    "total": 2902350.0,
+    "items": [
+      {
+        "order_id": "HD001",
+        "item_id": "M03",
+        "quantity": 2,
+        "unit_price": 60000,
+        "final_price": 63000.0,
+        "note": ""
+      },
+      {
+        "order_id": "HD001",
+        "item_id": "M15",
+        "quantity": 3,
+        "unit_price": 450000,
+        "final_price": 486000.0,
+        "note": ""
+      },
+      {
+        "order_id": "HD001",
+        "item_id": "M13",
+        "quantity": 1,
+        "unit_price": 350000,
+        "final_price": 378000.0,
+        "note": ""
+      },
+      {
+        "order_id": "HD001",
+        "item_id": "M20",
+        "quantity": 6,
+        "unit_price": 55000,
+        "final_price": 57750.0,
+        "note": ""
+      },
+      {
+        "order_id": "HD001",
+        "item_id": "M25",
+        "quantity": 2,
+        "unit_price": 150000,
+        "final_price": 165000.0,
+        "note": ""
+      }
+    ]
+  },
+  {
+    "order_id": "HD002",
+    "table_id": "B05",
+    "customer_id": "KH03",
+    "reservation_id": "DB02",
+    "created_at": "2026-11-29T11:00:00",
+    "paid_at": "2026-11-29T14:00:00",
+    "status": "Đã thanh toán",
+    "subtotal": 1721000.0,
+    "tax": 116000.0,
+    "room_surcharge": 258150.0,
+    "discount": 172100.0,
+    "total": 1807050.0,
+    "items": [
+      {
+        "order_id": "HD002",
+        "item_id": "M01",
+        "quantity": 4,
+        "unit_price": 45000,
+        "final_price": 47250.0,
+        "note": ""
+      },
+      {
+        "order_id": "HD002",
+        "item_id": "M10",
+        "quantity": 5,
+        "unit_price": 120000,
+        "final_price": 129600.0,
+        "note": ""
+      },
+      {
+        "order_id": "HD002",
+        "item_id": "M12",
+        "quantity": 5,
+        "unit_price": 85000,
+        "final_price": 91800.0,
+        "note": ""
+      },
+      {
+        "order_id": "HD002",
+        "item_id": "M18",
+        "quantity": 10,
+        "unit_price": 30000,
+        "final_price": 31500.0,
+        "note": ""
+      },
+      {
+        "order_id": "HD002",
+        "item_id": "M28",
+        "quantity": 10,
+        "unit_price": 10000,
+        "final_price": 11000.0,
+        "note": ""
+      }
+    ]
+  },
+  {
+    "order_id": "HD003",
+    "table_id": "B03",
+    "customer_id": "KH02",
+    "reservation_id": "DB03",
+    "created_at": "2026-12-02T19:00:00",
+    "paid_at": "2026-12-02T21:00:00",
+    "status": "Đã thanh toán",
+    "subtotal": 1141600.0,
+    "tax": 81600.0,
+    "room_surcharge": 285400.0,
+    "discount": 114160.0,
+    "total": 1312840.0,
+    "items": [
+      {
+        "order_id": "HD003",
+        "item_id": "M02",
+        "quantity": 2,
+        "unit_price": 55000,
+        "final_price": 57750.0,
+        "note": ""
+      },
+      {
+        "order_id": "HD003",
+        "item_id": "M14",
+        "quantity": 1,
+        "unit_price": 280000,
+        "final_price": 302400.0,
+        "note": ""
+      },
+      {
+        "order_id": "HD003",
+        "item_id": "M07",
+        "quantity": 2,
+        "unit_price": 220000,
+        "final_price": 237600.0,
+        "note": ""
+      },
+      {
+        "order_id": "HD003",
+        "item_id": "M19",
+        "quantity": 2,
+        "unit_price": 45000,
+        "final_price": 47250.0,
+        "note": ""
+      },
+      {
+        "order_id": "HD003",
+        "item_id": "M26",
+        "quantity": 4,
+        "unit_price": 35000,
+        "final_price": 38500.0,
+        "note": ""
+      }
+    ]
+  },
+  {
+    "order_id": "HD004",
+    "table_id": "B08",
+    "customer_id": "KH05",
+    "reservation_id": "DB05",
+    "created_at": "2026-12-05T18:00:00",
+    "paid_at": "2026-12-05T20:00:00",
+    "status": "Đã thanh toán",
+    "subtotal": 990000.0,
+    "tax": 70000.0,
+    "room_surcharge": 99000.0,
+    "discount": 99000.0,
+    "total": 990000.0,
+    "items": [
+      {
+        "order_id": "HD004",
+        "item_id": "M05",
+        "quantity": 2,
+        "unit_price": 50000,
+        "final_price": 52500.0,
+        "note": ""
+      },
+      {
+        "order_id": "HD004",
+        "item_id": "M08",
+        "quantity": 2,
+        "unit_price": 150000,
+        "final_price": 162000.0,
+        "note": ""
+      },
+      {
+        "order_id": "HD004",
+        "item_id": "M09",
+        "quantity": 1,
+        "unit_price": 200000,
+        "final_price": 216000.0,
+        "note": ""
+      },
+      {
+        "order_id": "HD004",
+        "item_id": "M16",
+        "quantity": 4,
+        "unit_price": 35000,
+        "final_price": 36750.0,
+        "note": ""
+      },
+      {
+        "order_id": "HD004",
+        "item_id": "M29",
+        "quantity": 4,
+        "unit_price": 45000,
+        "final_price": 49500.0,
+        "note": ""
+      }
+    ]
+  },
+  {
+    "order_id": "HD005",
+    "table_id": "B16",
+    "customer_id": "KH04",
+    "reservation_id": "DB06",
+    "created_at": "2026-12-07T19:00:00",
+    "paid_at": "2026-12-07T21:00:00",
+    "status": "Đã thanh toán",
+    "subtotal": 663300.0,
+    "tax": 48300.0,
+    "room_surcharge": 0.0,
+    "discount": 0.0,
+    "total": 663300.0,
+    "items": [
+      {
+        "order_id": "HD005",
+        "item_id": "M04",
+        "quantity": 1,
+        "unit_price": 40000,
+        "final_price": 42000.0,
+        "note": ""
+      },
+      {
+        "order_id": "HD005",
+        "item_id": "M11",
+        "quantity": 2,
+        "unit_price": 90000,
+        "final_price": 97200.0,
+        "note": ""
+      },
+      {
+        "order_id": "HD005",
+        "item_id": "M06",
+        "quantity": 1,
+        "unit_price": 180000,
+        "final_price": 194400.0,
+        "note": ""
+      },
+      {
+        "order_id": "HD005",
+        "item_id": "M17",
+        "quantity": 2,
+        "unit_price": 40000,
+        "final_price": 42000.0,
+        "note": ""
+      },
+      {
+        "order_id": "HD005",
+        "item_id": "M24",
+        "quantity": 3,
+        "unit_price": 45000,
+        "final_price": 49500.0,
+        "note": ""
+      }
+    ]
+  },
+  {
+    "order_id": "HD006",
+    "table_id": "B02",
+    "customer_id": "KH01",
+    "reservation_id": "DB07",
+    "created_at": "2026-12-10T15:00:00",
+    "paid_at": null,
+    "status": "Chưa thanh toán",
+    "subtotal": 1231500.0,
+    "tax": 91500.0,
+    "room_surcharge": 307875.0,
+    "discount": 184725.0,
+    "total": 1354650.0,
+    "items": [
+      {
+        "order_id": "HD006",
+        "item_id": "M01",
+        "quantity": 2,
+        "unit_price": 45000,
+        "final_price": 47250.0,
+        "note": ""
+      },
+      {
+        "order_id": "HD006",
+        "item_id": "M15",
+        "quantity": 2,
+        "unit_price": 450000,
+        "final_price": 486000.0,
+        "note": ""
+      },
+      {
+        "order_id": "HD006",
+        "item_id": "M25",
+        "quantity": 1,
+        "unit_price": 150000,
+        "final_price": 165000.0,
+        "note": ""
+      }
+    ]
+  },
+  {
+    "order_id": "HD007",
+    "table_id": "B13",
+    "customer_id": null,
+    "reservation_id": null,
+    "created_at": "2026-12-10T15:00:00",
+    "paid_at": null,
+    "status": "Chưa thanh toán",
+    "subtotal": 216400.0,
+    "tax": 16400.0,
+    "room_surcharge": 0.0,
+    "discount": 0.0,
+    "total": 216400.0,
+    "items": [
+      {
+        "order_id": "HD007",
+        "item_id": "M11",
+        "quantity": 2,
+        "unit_price": 90000,
+        "final_price": 97200.0,
+        "note": ""
+      },
+      {
+        "order_id": "HD007",
+        "item_id": "M28",
+        "quantity": 2,
+        "unit_price": 10000,
+        "final_price": 11000.0,
+        "note": ""
+      }
+    ]
+  }
+]

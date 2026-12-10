@@ -1,0 +1,30 @@
+[
+  {
+    "username": "admin",
+    "full_name": "Quản trị viên",
+    "role": "admin",
+    "salt": "e6fca645aa5a0bf4a57a4fb54ecb1261",
+    "password_hash": "faa56a35d9d515a90de61d9f063c4a0b07cb155a438294df4b0a569df6f8e108"
+  },
+  {
+    "username": "manager",
+    "full_name": "Quản lý",
+    "role": "admin",
+    "salt": "d5e267c8caa6436aba7d695629fb864d",
+    "password_hash": "685ecd94020ff80add8db133c3ca019f76e0387e09374085b7eab5e3babb3c0d"
+  },
+  {
+    "username": "staff01",
+    "full_name": "Nhân viên 1",
+    "role": "staff",
+    "salt": "70cd0dc797696549bdbd73148dc2586a",
+    "password_hash": "6ea228b2f36a553e93a9fef81f56b069a2fb423895ced1a0f55d93641c8b19ce"
+  },
+  {
+    "username": "staff02",
+    "full_name": "Nhân viên 2",
+    "role": "staff",
+    "salt": "8de49598cb834254c558eb55fc8c18fe",
+    "password_hash": "fba6b5aac78ec5735179fb3d7eb4d0f5c3803163b6069a3f2694e18287fcc288"
+  }
+]

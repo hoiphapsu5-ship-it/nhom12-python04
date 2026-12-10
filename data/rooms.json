@@ -1,0 +1,68 @@
+[
+  {
+    "room_id": "P01",
+    "area_id": "A2",
+    "name": "Phòng VIP Hoàng Gia",
+    "room_type": "VIP",
+    "capacity": 12,
+    "surcharge_rate": 0.25,
+    "amenities": [
+      "Karaoke",
+      "Máy lạnh",
+      "TV"
+    ]
+  },
+  {
+    "room_id": "P02",
+    "area_id": "A2",
+    "name": "Phòng VIP Ngọc Trai",
+    "room_type": "VIP",
+    "capacity": 10,
+    "surcharge_rate": 0.25,
+    "amenities": [
+      "Máy lạnh",
+      "TV"
+    ]
+  },
+  {
+    "room_id": "P03",
+    "area_id": "A2",
+    "name": "Phòng Hội nghị",
+    "room_type": "Hội nghị",
+    "capacity": 40,
+    "surcharge_rate": 0.15,
+    "amenities": [
+      "Máy chiếu",
+      "Micro"
+    ]
+  },
+  {
+    "room_id": "P04",
+    "area_id": "A1",
+    "name": "Phòng Gia đình",
+    "room_type": "Gia đình",
+    "capacity": 20,
+    "surcharge_rate": 0.1,
+    "amenities": [
+      "Ghế trẻ em"
+    ]
+  },
+  {
+    "room_id": "P05",
+    "area_id": "A1",
+    "name": "Sảnh Thường 1",
+    "room_type": "Thường",
+    "capacity": 24,
+    "surcharge_rate": 0.0,
+    "amenities": []
+  },
+  {
+    "room_id": "P06",
+    "area_id": "A1",
+    "name": "Sảnh Thường 2",
+    "room_type": "Thường",
+    "capacity": 24,
+    "surcharge_rate": 0.0,
+    "amenities": []
+  }
+]

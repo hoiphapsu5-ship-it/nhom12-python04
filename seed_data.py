@@ -167,16 +167,22 @@ def tao_du_lieu_mau() -> DuLieuHeThong:
     return data
 
 
-def luu_vao_database(data: DuLieuHeThong, db_path: str = "database/restaurant.db"):
-    """Lưu dữ liệu xuống SQLite: bảng của Người A (nếu có module database) và của Người C"""
+def luu_vao_database(data: DuLieuHeThong, db_path: str = "data"):
+    """Lưu toàn bộ dữ liệu mẫu (A, B, C) ra các file JSON trong thư mục data/"""
+    import json
+    import os
     from modules.database_c import ThucDonDatabase
     try:
-        from modules.database import DatabaseManager  # Module của Người A
+        from modules.database import DatabaseManager  # Module JSON của Người A
     except ImportError:
         DatabaseManager = None
 
+    data_dir = os.path.dirname(db_path) if db_path.endswith((".db", ".sqlite", ".json")) else db_path
+    data_dir = data_dir or "data"
+    os.makedirs(data_dir, exist_ok=True)
+
     if DatabaseManager is not None:
-        db_a = DatabaseManager(db_path)
+        db_a = DatabaseManager(data_dir)
         for area in data.ban_phong.areas.values():
             db_a.save_area(area)
         for room in data.rooms:
@@ -187,12 +193,45 @@ def luu_vao_database(data: DuLieuHeThong, db_path: str = "database/restaurant.db
             db_a.save_user(user)
         db_a.close()
 
-    db_c = ThucDonDatabase(db_path)
+    # Lưu khách hàng & phiếu đặt bàn của Người B ra JSON trong cùng thư mục data/
+    with open(os.path.join(data_dir, "customers.json"), "w", encoding="utf-8") as f:
+        json.dump([
+            {
+                "customer_id": c.customer_id,
+                "full_name": c.full_name,
+                "phone": c.phone,
+                "email": c.email,
+                "customer_type": c.customer_type.value,
+                "vip_tier": c.vip_tier.value,
+                "total_spending": c.total_spending,
+            }
+            for c in data.customers
+        ], f, ensure_ascii=False, indent=2)
+
+    with open(os.path.join(data_dir, "reservations.json"), "w", encoding="utf-8") as f:
+        json.dump([
+            {
+                "reservation_id": r.reservation_id,
+                "customer_id": r.customer_id,
+                "customer_name": r.customer_name,
+                "phone": r.phone,
+                "table_id": r.table.table_id,
+                "table_name": r.table.name,
+                "start_time": r.start_time.isoformat(timespec="seconds"),
+                "end_time": r.end_time.isoformat(timespec="seconds"),
+                "num_guests": r.num_guests,
+                "status": r.status.value,
+                "deposit_amount": r.deposit_amount,
+            }
+            for r in data.reservations
+        ], f, ensure_ascii=False, indent=2)
+
+    db_c = ThucDonDatabase(data_dir)
     db_c.save_menu(data.thuc_don.list_items())
     for order in data.orders:
         db_c.save_order(order)
     db_c.close()
-    print(f"💾 Đã lưu dữ liệu mẫu vào {db_path}")
+    print(f"💾 Đã lưu toàn bộ dữ liệu mẫu dạng JSON vào thư mục {data_dir}/")
 
 
 def in_tom_tat(data: DuLieuHeThong):
