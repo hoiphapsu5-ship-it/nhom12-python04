@@ -1,0 +1,47 @@
+[
+  {
+    "customer_id": "KH01",
+    "full_name": "Nguyễn Văn An",
+    "phone": "0901234567",
+    "email": "an.nguyen@gmail.com",
+    "customer_type": "VIP",
+    "vip_tier": "Diamond",
+    "total_spending": 62000000.0
+  },
+  {
+    "customer_id": "KH02",
+    "full_name": "Trần Thị Bình",
+    "phone": "0912345678",
+    "email": "binh.tran@gmail.com",
+    "customer_type": "VIP",
+    "vip_tier": "Gold",
+    "total_spending": 27500000.0
+  },
+  {
+    "customer_id": "KH03",
+    "full_name": "Công ty ABC (Lê Cường)",
+    "phone": "0983456789",
+    "email": "ketoan@abc.com.vn",
+    "customer_type": "Đối tác",
+    "vip_tier": "Silver",
+    "total_spending": 9800000.0
+  },
+  {
+    "customer_id": "KH04",
+    "full_name": "Phạm Minh Dũng",
+    "phone": "0354567890",
+    "email": "dung.pham@yahoo.com",
+    "customer_type": "Vãng lai",
+    "vip_tier": "Standard",
+    "total_spending": 1200000.0
+  },
+  {
+    "customer_id": "KH05",
+    "full_name": "Võ Thị Hoa",
+    "phone": "0765678901",
+    "email": "hoa.vo@outlook.com",
+    "customer_type": "Đối tác",
+    "vip_tier": "Standard",
+    "total_spending": 3500000.0
+  }
+]

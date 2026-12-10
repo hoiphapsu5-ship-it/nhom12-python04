@@ -1,0 +1,7 @@
+[
+  {"table_id": "T01", "name": "Bàn 01", "seats": 4, "area": "Tầng 1", "is_vip": false, "pos_x": 40, "pos_y": 40},
+  {"table_id": "T02", "name": "Bàn 02", "seats": 4, "area": "Tầng 1", "is_vip": false, "pos_x": 200, "pos_y": 40},
+  {"table_id": "T03", "name": "Bàn lớn 03", "seats": 8, "area": "Tầng 1", "is_vip": false, "pos_x": 360, "pos_y": 40},
+  {"table_id": "VIP01", "name": "Phòng VIP 1", "seats": 10, "area": "Phòng VIP", "is_vip": true, "pos_x": 40, "pos_y": 200},
+  {"table_id": "VIP02", "name": "Phòng VIP 2", "seats": 12, "area": "Phòng VIP", "is_vip": true, "pos_x": 200, "pos_y": 200}
+]

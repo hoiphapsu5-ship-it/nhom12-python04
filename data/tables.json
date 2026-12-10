@@ -1,0 +1,182 @@
+[
+  {
+    "table_id": "B01",
+    "room_id": "P01",
+    "name": "VIP1-1",
+    "seats": 6,
+    "pos_x": 20,
+    "pos_y": 20,
+    "status": "Trống"
+  },
+  {
+    "table_id": "B02",
+    "room_id": "P01",
+    "name": "VIP1-2",
+    "seats": 6,
+    "pos_x": 100,
+    "pos_y": 20,
+    "status": "Đang phục vụ"
+  },
+  {
+    "table_id": "B03",
+    "room_id": "P02",
+    "name": "VIP2-1",
+    "seats": 6,
+    "pos_x": 20,
+    "pos_y": 80,
+    "status": "Trống"
+  },
+  {
+    "table_id": "B04",
+    "room_id": "P02",
+    "name": "VIP2-2",
+    "seats": 6,
+    "pos_x": 100,
+    "pos_y": 80,
+    "status": "Đã đặt cọc"
+  },
+  {
+    "table_id": "B05",
+    "room_id": "P03",
+    "name": "HN-1",
+    "seats": 10,
+    "pos_x": 20,
+    "pos_y": 140,
+    "status": "Trống"
+  },
+  {
+    "table_id": "B06",
+    "room_id": "P03",
+    "name": "HN-2",
+    "seats": 10,
+    "pos_x": 100,
+    "pos_y": 140,
+    "status": "Đã đặt"
+  },
+  {
+    "table_id": "B07",
+    "room_id": "P03",
+    "name": "HN-3",
+    "seats": 10,
+    "pos_x": 180,
+    "pos_y": 140,
+    "status": "Trống"
+  },
+  {
+    "table_id": "B08",
+    "room_id": "P04",
+    "name": "GD-1",
+    "seats": 6,
+    "pos_x": 20,
+    "pos_y": 200,
+    "status": "Trống"
+  },
+  {
+    "table_id": "B09",
+    "room_id": "P04",
+    "name": "GD-2",
+    "seats": 6,
+    "pos_x": 100,
+    "pos_y": 200,
+    "status": "Trống"
+  },
+  {
+    "table_id": "B10",
+    "room_id": "P04",
+    "name": "GD-3",
+    "seats": 6,
+    "pos_x": 180,
+    "pos_y": 200,
+    "status": "Trống"
+  },
+  {
+    "table_id": "B11",
+    "room_id": "P05",
+    "name": "T1-1",
+    "seats": 4,
+    "pos_x": 20,
+    "pos_y": 260,
+    "status": "Trống"
+  },
+  {
+    "table_id": "B12",
+    "room_id": "P05",
+    "name": "T1-2",
+    "seats": 4,
+    "pos_x": 100,
+    "pos_y": 260,
+    "status": "Trống"
+  },
+  {
+    "table_id": "B13",
+    "room_id": "P05",
+    "name": "T1-3",
+    "seats": 4,
+    "pos_x": 180,
+    "pos_y": 260,
+    "status": "Đang phục vụ"
+  },
+  {
+    "table_id": "B14",
+    "room_id": "P05",
+    "name": "T1-4",
+    "seats": 4,
+    "pos_x": 260,
+    "pos_y": 260,
+    "status": "Trống"
+  },
+  {
+    "table_id": "B15",
+    "room_id": "P05",
+    "name": "T1-5",
+    "seats": 4,
+    "pos_x": 340,
+    "pos_y": 260,
+    "status": "Trống"
+  },
+  {
+    "table_id": "B16",
+    "room_id": "P06",
+    "name": "T2-1",
+    "seats": 4,
+    "pos_x": 20,
+    "pos_y": 320,
+    "status": "Trống"
+  },
+  {
+    "table_id": "B17",
+    "room_id": "P06",
+    "name": "T2-2",
+    "seats": 4,
+    "pos_x": 100,
+    "pos_y": 320,
+    "status": "Trống"
+  },
+  {
+    "table_id": "B18",
+    "room_id": "P06",
+    "name": "T2-3",
+    "seats": 4,
+    "pos_x": 180,
+    "pos_y": 320,
+    "status": "Trống"
+  },
+  {
+    "table_id": "B19",
+    "room_id": "P06",
+    "name": "T2-4",
+    "seats": 4,
+    "pos_x": 260,
+    "pos_y": 320,
+    "status": "Trống"
+  },
+  {
+    "table_id": "B20",
+    "room_id": "P06",
+    "name": "T2-5",
+    "seats": 4,
+    "pos_x": 340,
+    "pos_y": 320,
+    "status": "Bảo trì"
+  }
+]

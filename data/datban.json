@@ -1,0 +1,44 @@
+[
+  {
+    "reservation_id": "R001",
+    "table_id": "VIP01",
+    "table_name": "VIP01 - Phòng VIP 1",
+    "customer_name": "NguyễnThị Rơi",
+    "phone": "0393074056",
+    "num_guests": 2,
+    "status": "Đã đặt cọc",
+    "created_at": "2026-12-09 21:53:02"
+  },
+  {
+    "reservation_id": "R002",
+    "table_id": "VIP01",
+    "table_name": "VIP01 - Phòng VIP 1",
+    "customer_name": "min",
+    "phone": "0123456890",
+    "num_guests": 4,
+    "status": "Đã đặt cọc",
+    "created_at": "2026-12-09 22:02:21"
+  },
+  {
+    "reservation_id": "R003",
+    "table_id": "T01",
+    "table_name": "T01 - Bàn 01",
+    "room_type": "Phòng thường",
+    "customer_name": "long",
+    "phone": "0123456789",
+    "num_guests": 4,
+    "status": "Đã đặt cọc",
+    "created_at": "2026-12-09 22:19:02"
+  },
+  {
+    "reservation_id": "R004",
+    "table_id": "GĐ01",
+    "table_name": "GĐ01 - Bàn Gia Đình 1",
+    "room_type": "Phòng gia đình",
+    "customer_name": "na",
+    "phone": "0123456123",
+    "num_guests": 2,
+    "status": "Đang phục vụ",
+    "created_at": "2026-12-09 22:22:51"
+  }
+]
