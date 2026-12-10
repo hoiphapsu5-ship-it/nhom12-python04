@@ -1,0 +1,11 @@
+[
+  {
+    "customer_id": "KH01",
+    "full_name": "Nguyễn Văn A",
+    "phone": "0901234567",
+    "email": "a@gmail.com",
+    "customer_type": "VIP",
+    "vip_tier": "Gold",
+    "total_spending": 25000000.0
+  }
+]

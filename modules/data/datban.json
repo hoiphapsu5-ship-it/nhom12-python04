@@ -1,0 +1,15 @@
+[
+  {
+    "reservation_id": "R01",
+    "customer_id": "KH01",
+    "customer_name": "Nguyễn Văn A",
+    "phone": "0901234567",
+    "table_id": "T01",
+    "start_time": "2026-12-06 18:00:00",
+    "end_time": "2026-12-06 20:00:00",
+    "num_guests": 4,
+    "status": "Đã xác nhận",
+    "deposit_amount": 0.0,
+    "notes": "Đặt tiệc sinh nhật"
+  }
+]
