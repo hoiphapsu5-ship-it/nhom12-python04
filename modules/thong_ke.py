@@ -225,11 +225,12 @@ class ThongKe:
     # Dashboard tổng hợp: 4 KPI + 4 biểu đồ trên 1 cửa sổ
     # ------------------------------------------------------------------
     @staticmethod
-    def ve_dashboard(reservations: list, customers: list, orders: list, tables: list,
-                     hien_thi: bool = False) -> str:
-        """Vẽ dashboard, lưu output/dashboard.png. hien_thi=True để mở cửa sổ xem"""
+    def tao_dashboard(reservations: list, customers: list, orders: list, tables: list, fig=None):
+        """Vẽ dashboard (4 KPI + 4 biểu đồ) lên figure và trả về figure.
+        Giao diện Tkinter truyền vào một matplotlib.figure.Figure để nhúng vào cửa sổ."""
         kpi = ThongKe.tinh_kpi(reservations, customers, orders, tables)
-        fig = plt.figure(figsize=(14, 9))
+        if fig is None:
+            fig = plt.figure(figsize=(14, 9))
         fig.suptitle("DASHBOARD QUẢN LÝ NHÀ HÀNG", fontsize=16, fontweight="bold")
         luoi = fig.add_gridspec(3, 4, height_ratios=[0.45, 1, 1])
 
@@ -255,6 +256,13 @@ class ThongKe:
         ThongKe._ve_doanh_thu_loai_phong(fig.add_subplot(luoi[2, 2:]), orders)
 
         fig.tight_layout()
+        return fig
+
+    @staticmethod
+    def ve_dashboard(reservations: list, customers: list, orders: list, tables: list,
+                     hien_thi: bool = False) -> str:
+        """Vẽ dashboard, lưu output/dashboard.png. hien_thi=True để mở cửa sổ xem"""
+        fig = ThongKe.tao_dashboard(reservations, customers, orders, tables)
         path = _duong_dan("dashboard.png")
         fig.savefig(path, dpi=110)
         print(f"✅ Đã lưu dashboard: {path}")
