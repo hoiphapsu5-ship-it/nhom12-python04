@@ -1,6 +1,7 @@
 """
 Module: stats_view.py
 Phụ trách: Thành viên 2 (Nguyễn Thị Rơi / Người B)
+Bổ sung (Người C): hàng 4 KPI, nút mở Dashboard và nút xuất báo cáo CSV/TXT
 """
 
 import os
@@ -12,6 +13,12 @@ from tkinter import ttk
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../..")))
 
 from modules.dat_ban import load_reservations_from_json
+from tkinter import messagebox
+
+# Phần của Người C: dữ liệu JSON, KPI, dashboard, báo cáo
+from modules.views.du_lieu_c import DuLieuC
+from modules.thong_ke import ThongKe
+from modules.bao_cao import BaoCao
 
 # Fallback Chart Canvas nếu chưa có widget từ Người A
 try:
@@ -42,6 +49,7 @@ class StatsView(tk.Frame):
         self.parent = parent
         self._build_ui()
         self._load_stats_data()
+        self._load_kpi()
 
     def _build_ui(self):
         header = tk.Frame(self, bg="#ffffff", padx=25, pady=15, bd=1, relief="groove")
@@ -53,6 +61,33 @@ class StatsView(tk.Frame):
             bg="#ffffff",
             fg="#0f172a"
         ).pack(side="left")
+
+        # --- Người C: nút Dashboard và Xuất báo cáo ---
+        for text, mau, lenh in [
+            ("📄 Xuất báo cáo CSV/TXT", "#0f766e", self._xuat_bao_cao),
+            ("📊 Mở Dashboard 4 KPI", "#4f46e5", self._mo_dashboard),
+            ("Tải lại", "#2563eb", self.lam_moi),
+        ]:
+            tk.Button(header, text=text, font=("Segoe UI", 9, "bold"), bg=mau, fg="#ffffff",
+                      activebackground=mau, activeforeground="#ffffff", bd=0, padx=12, pady=5,
+                      cursor="hand2", command=lenh).pack(side="right", padx=4)
+
+        # --- Người C: hàng 4 thẻ KPI ---
+        kpi_bar = tk.Frame(self, bg="#f8fafc", padx=25)
+        kpi_bar.pack(fill="x", pady=(15, 0))
+        self.lbl_kpi = {}
+        for i, (ma, ten, mau) in enumerate([
+            ("ty_le_su_dung_ban", "Tỷ lệ sử dụng bàn", "#1976D2"),
+            ("tong_so_dat_ban", "Tổng số đặt bàn", "#F57C00"),
+            ("so_luong_khach_hang", "Số khách hàng", "#7B1FA2"),
+            ("doanh_thu", "Doanh thu", "#388E3C"),
+        ]):
+            the = tk.Frame(kpi_bar, bg=mau, padx=12, pady=10)
+            the.grid(row=0, column=i, sticky="nsew", padx=(0 if i == 0 else 10, 0))
+            kpi_bar.columnconfigure(i, weight=1)
+            self.lbl_kpi[ma] = tk.Label(the, text="...", font=("Segoe UI", 16, "bold"), bg=mau, fg="#ffffff")
+            self.lbl_kpi[ma].pack()
+            tk.Label(the, text=ten, font=("Segoe UI", 9), bg=mau, fg="#ffffff").pack()
 
         body = tk.Frame(self, bg="#f8fafc", padx=25, pady=20)
         body.pack(fill="both", expand=True)
@@ -103,6 +138,72 @@ class StatsView(tk.Frame):
         sorted_tables = sorted(table_counts.items(), key=lambda x: x[1], reverse=True)
         for i, (tb_name, count) in enumerate(sorted_tables[:5], 1):
             self.tree_top.insert("", "end", values=(i, tb_name, count))
+
+
+    # ==================================================================
+    # Phần bổ sung của Người C: 4 KPI, Dashboard, xuất báo cáo
+    # ==================================================================
+    def lam_moi(self):
+        """Tải lại toàn bộ số liệu (gọi khi mở tab hoặc bấm Tải lại)"""
+        self.tree_top.delete(*self.tree_top.get_children())
+        self._load_stats_data()
+        self._load_kpi()
+
+    def _du_lieu_thong_ke(self):
+        """Đọc data/*.json -> (phiếu đặt, khách hàng, hóa đơn, bàn) cho ThongKe và BaoCao"""
+        du_lieu = DuLieuC()
+        return du_lieu.doc_phieu_dat(), du_lieu.customers, du_lieu.orders, du_lieu.ds_ban()
+
+    def _load_kpi(self):
+        try:
+            kpi = ThongKe.tinh_kpi(*self._du_lieu_thong_ke())
+        except Exception as e:  # Không để lỗi dữ liệu làm sập cả tab
+            for lbl in self.lbl_kpi.values():
+                lbl.config(text="?")
+            print(f"⚠️ Không tính được KPI: {e}")
+            return
+        self.lbl_kpi["ty_le_su_dung_ban"].config(text=f"{kpi['ty_le_su_dung_ban']:.1f}%")
+        self.lbl_kpi["tong_so_dat_ban"].config(text=str(kpi["tong_so_dat_ban"]))
+        self.lbl_kpi["so_luong_khach_hang"].config(text=str(kpi["so_luong_khach_hang"]))
+        self.lbl_kpi["doanh_thu"].config(text=f"{kpi['doanh_thu']:,.0f}đ")
+
+    def _mo_dashboard(self):
+        """Mở cửa sổ Dashboard: 4 KPI + biểu đồ đặt bàn 14 ngày, trạng thái bàn,
+        loại khách hàng, doanh thu theo loại phòng (vẽ bằng matplotlib)"""
+        try:
+            from matplotlib.figure import Figure
+            from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg, NavigationToolbar2Tk
+        except ImportError:
+            messagebox.showerror("Thiếu thư viện", "Chưa cài matplotlib.\n"
+                                 "Chạy lệnh: python -m pip install matplotlib", parent=self)
+            return
+
+        win = tk.Toplevel(self)
+        win.title("Dashboard quản lý nhà hàng")
+        win.geometry("1200x780")
+        fig = Figure(figsize=(14, 9), dpi=80)
+        ThongKe.tao_dashboard(*self._du_lieu_thong_ke(), fig=fig)
+        canvas = FigureCanvasTkAgg(fig, master=win)
+        NavigationToolbar2Tk(canvas, win).update()   # Thanh công cụ: phóng to, lưu ảnh
+        canvas.get_tk_widget().pack(fill="both", expand=True)
+        canvas.draw()
+
+    def _xuat_bao_cao(self):
+        """Xuất 3 báo cáo vào thư mục output/: CSV đặt bàn, CSV khách hàng, TXT tổng hợp"""
+        try:
+            files = BaoCao.export_tat_ca(*self._du_lieu_thong_ke(), thu_muc="output")
+        except Exception as e:
+            messagebox.showerror("Lỗi", f"Không xuất được báo cáo: {e}", parent=self)
+            return
+        ds = "\n".join(f"• {os.path.basename(f)}" for f in files)
+        if messagebox.askyesno("Xuất báo cáo",
+                               f"Đã xuất báo cáo vào thư mục output/:\n\n{ds}\n\nMở thư mục output?",
+                               parent=self):
+            thu_muc = os.path.abspath("output")
+            if hasattr(os, "startfile"):      # Windows
+                os.startfile(thu_muc)
+            else:
+                messagebox.showinfo("Thư mục báo cáo", thu_muc, parent=self)
 
 
 if __name__ == "__main__":

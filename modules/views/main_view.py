@@ -5,10 +5,12 @@ try:
     from views.table_map_view import TableMapView
     from views.booking_view import BookingView
     from views.stats_view import StatsView
+    from views.order_view import OrderView
 except ModuleNotFoundError:
     from modules.views.table_map_view import TableMapView
     from modules.views.booking_view import BookingView
     from modules.views.stats_view import StatsView
+    from modules.views.order_view import OrderView
 
 class MainView(tk.Tk):
     """Cửa sổ chính với Sidebar Navigation bên trái sang trọng"""
@@ -35,6 +37,7 @@ class MainView(tk.Tk):
         # Menu Navigation Buttons
         self._create_nav_btn(sidebar, "🗺️   Sơ Đồ Bàn", lambda: self.switch_view("map"))
         self._create_nav_btn(sidebar, "📋   Đặt Bàn", lambda: self.switch_view("booking"))
+        self._create_nav_btn(sidebar, "🍽️   Thực Đơn & Gọi Món", lambda: self.switch_view("order"))
 
         if self.role == "Admin":
             self._create_nav_btn(sidebar, "📊   Thống Kê", lambda: self.switch_view("stats"))
@@ -53,6 +56,7 @@ class MainView(tk.Tk):
         self.views = {
             "map": TableMapView(self.container),
             "booking": BookingView(self.container),
+            "order": OrderView(self.container, role=self.role),
             "stats": StatsView(self.container) if self.role == "Admin" else None
         }
 
@@ -66,8 +70,12 @@ class MainView(tk.Tk):
         for v in self.views.values():
             if v:
                 v.pack_forget()
-        if view_name in self.views and self.views[view_name]:
-            self.views[view_name].pack(fill="both", expand=True)
+        view = self.views.get(view_name)
+        if view:
+            # Tab Thực đơn & Thống kê đọc lại data/*.json mỗi lần mở để số liệu luôn mới
+            if hasattr(view, "lam_moi"):
+                view.lam_moi()
+            view.pack(fill="both", expand=True)
 
 if __name__ == "__main__":
     app = MainView(username="admin", role="Admin")
