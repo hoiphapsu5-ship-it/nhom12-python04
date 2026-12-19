@@ -253,7 +253,8 @@ def dang_nhap(data):
     return None
 
 
-def main():
+def main_cli():
+    """Chế độ dòng lệnh dự phòng (chỉ chạy khi truyền thêm cờ --cli)."""
     print("=" * 56)
     print("   HỆ THỐNG QUẢN LÝ ĐẶT BÀN NHÀ HÀNG".center(56))
     print("=" * 56)
@@ -293,6 +294,15 @@ def main():
             data.users.logout()
             print("👋 Tạm biệt!")
             return
+
+
+def main():
+    """Khởi chạy mặc định toàn bộ hệ thống trên Giao diện đồ họa Tkinter (GUI 5 tab)."""
+    if "--cli" in sys.argv:
+        main_cli()
+        return
+    from app_gui import main as chay_gui
+    chay_gui()
 
 
 if __name__ == "__main__":
